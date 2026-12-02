@@ -1,9 +1,38 @@
-import {createWorld,step,action,buy,fulfill,say} from './world.js';
-import {BED} from './config.js';
-import {input} from './input.js';
+import {BEDS} from './config.js';
+import {createWorld,interact,nearest,buy,fulfill,notice,step} from './world.js';
+import {attachInput} from './input.js';
 import {render} from './render.js';
-import {stage} from './shots.js';
-const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),controls=input(canvas),params=new URLSearchParams(location.search);let w=params.has('shot')?stage(params.get('shot'),Number(params.get('seed'))||1):createWorld(1),audio;
-function beep(){if(w.muted)return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=520;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.1);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch{}}
-function handle(e){if(e.key==='m'){w.muted=!w.muted;return}if(w.screen!=='play'){if(e.key==='Enter'||e.x!==undefined){if(w.screen==='over')w=createWorld(1);w.screen='play';beep()}return}if(e.key==='p'){w.screen='pause';return}if(e.key>='1'&&e.key<='5')w.selected=Number(e.key)-1;if(e.key==='e')action(w,w.near);if(e.key===' ')action(w,w.near,'water');if(e.key==='f')action(w,w.near,'fertilize');if(e.key==='r'){if(w.x<300&&w.y>450){w.water=w.capacity;say(w,'Can refilled at the pond')}else say(w,'Walk to the pond to refill')}if(e.x!==undefined){let x=e.x,y=e.y;if(y>=652&&y<=695&&x>=39&&x<399)w.selected=Math.floor((x-39)/72);else if(x>=996&&x<1245&&y>=226&&y<406)buy(w,Math.floor((y-226)/36));else if(y>=408&&y<437&&x>=996&&x<1245)buy(w,x<1117?5:6);else if(x>=996&&y>=480&&y<575)fulfill(w,Math.floor((y-480)/31));else for(let i=0;i<12;i++){let bx=BED.x+i%4*BED.dx,by=BED.y+Math.floor(i/4)*BED.dy;if(x>=bx&&x<=bx+BED.w&&y>=by&&y<=by+BED.h){action(w,i);break}}}beep()}
-if(params.has('shot')){render(ctx,w);render(ctx,w);window.__shotReady=true}else{let last=performance.now(),acc=0;function loop(t){acc+=Math.min(.1,(t-last)/1000);last=t;for(const e of controls.take())handle(e);while(acc>=1/60){step(w,1/60,controls.keys);acc-=1/60}render(ctx,w);requestAnimationFrame(loop)}requestAnimationFrame(loop)}
+import {stageShot} from './shots.js';
+
+const canvas=document.querySelector('#garden'), ctx=canvas.getContext('2d');
+const params=new URLSearchParams(location.search), shot=params.get('shot'), seed=Number(params.get('seed'))||1;
+let world=shot?stageShot(shot,seed):createWorld(seed), audio;
+function sound() {
+  if(world.muted)return;
+  try { audio ||= new AudioContext(); const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=520;gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.1);osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.1); } catch {}
+}
+function key(k) {
+  if(k==='m'){world.muted=!world.muted;return;}
+  if(k==='enter' && (world.screen==='title'||world.screen==='end')) { if(world.screen==='end') world=createWorld(seed); world.screen='play';sound();return; }
+  if(k==='p'){if(world.screen==='play')world.screen='pause';else if(world.screen==='pause')world.screen='play';return;}
+  if(world.screen!=='play')return;
+  if(k>='1'&&k<='5')world.selected=Number(k)-1;
+  if(k==='r'){if(world.player.x<270&&world.player.y>490){world.water=world.capacity;notice(world,'Watering can refilled');}else notice(world,'Walk to the pond to refill');}
+  const i=nearest(world);if(k==='e')interact(world,i,'action');if(k===' ')interact(world,i,'water');if(k==='f')interact(world,i,'fertilize');
+  if(['e',' ','f'].includes(k))sound();
+}
+function click(x,y) {
+  if(world.screen==='title'||world.screen==='end'){if(world.screen==='end')world=createWorld(seed);world.screen='play';return;}
+  if(world.screen!=='play')return;
+  if(x>=32&&x<=192&&y>=175&&y<385){world.selected=Math.floor((y-175)/42);return;}
+  if(x>=974&&y>=183&&y<308){buy(world,Math.floor((y-183)/25));sound();return;}
+  if(x>=974&&y>=394&&y<481){fulfill(world,Math.floor((y-394)/29));sound();return;}
+  if(x>=974&&y>=558&&y<591){buy(world,'compost');return;}
+  if(x>=974&&y>=591&&y<625){buy(world,'can');return;}
+  if(x<225&&y>500&&y<610){world.water=world.capacity;notice(world,'Watering can refilled');return;}
+  const i=BEDS.findIndex(p=>Math.abs(p.x-x)<57&&Math.abs(p.y-y)<38);
+  if(i>=0){interact(world,i);sound();}
+}
+const keys=attachInput(canvas,{key,click});
+if(shot){render(ctx,world);requestAnimationFrame(()=>{render(ctx,world);window.__shotReady=true;});}
+else {let last=0,acc=0;function frame(now){if(last)acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=1/60){step(world,1/60,keys);acc-=1/60;}render(ctx,world);requestAnimationFrame(frame);}requestAnimationFrame(frame);}

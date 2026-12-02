@@ -1,17 +1,67 @@
-import {CROPS,SEASONS,PALETTES,BED,ORDERS} from './config.js';
-import {season} from './world.js';
-export function render(c,w){let s=season(w),pal=PALETTES[s];c.clearRect(0,0,1280,720);function box(x,y,ww,hh,col,r=12){c.fillStyle=col;c.beginPath();c.roundRect(x,y,ww,hh,r);c.fill()}function txt(t,x,y,size=16,col='#344e3c',weight='600',align='left'){c.fillStyle=col;c.font=`${weight} ${size}px Georgia, serif`;c.textAlign=align;c.fillText(t,x,y)}function circle(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}function leaf(x,y,rot,col,scale=1){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;c.beginPath();c.ellipse(0,0,8*scale,4*scale,0,0,7);c.fill();c.restore()}
-box(0,0,1280,720,pal[0],0);for(let i=0;i<85;i++){let x=(i*197)%1280,y=120+(i*83)%500;circle(x,y,2,i%2?'#ffffff55':'#567f4b44')}
-box(174,172,790,437,pal[1],28);box(283,190,628,374,'#d7c394',20);for(let i=0;i<12;i++){let x=BED.x+i%4*BED.dx,y=BED.y+Math.floor(i/4)*BED.dy,p=w.plots[i];box(x+2,y+6,BED.w,BED.h,'#74533c',12);box(x,y,BED.w,BED.h,'#a27450',12);box(x+7,y+8,BED.w-14,BED.h-16,p.watered?'#705140':'#8d6348',9);for(let j=0;j<7;j++)circle(x+16+(j*37)%105,y+18+(j*23)%55,1.5,'#c69a71');if(i===w.near&&w.screen==='play'){c.strokeStyle='#fff4b0';c.lineWidth=3;c.beginPath();c.roundRect(x-3,y-3,BED.w+6,BED.h+6,14);c.stroke()}if(p.crop>=0){let crop=CROPS[p.crop],stage=Math.min(3,Math.floor(p.growth));for(let n=0;n<3;n++){let px=x+35+n*31,py=y+62-(n%2)*7;c.strokeStyle='#4c8149';c.lineWidth=3;c.beginPath();c.moveTo(px,py);c.lineTo(px,py-8-stage*7);c.stroke();leaf(px-6,py-9-stage*3,-.6,'#67a35b',.8+stage*.15);leaf(px+6,py-12-stage*3,.6,'#4e914f',.8+stage*.15);if(stage===0)circle(px,py-4,3,'#dfba7c');if(stage>=2){circle(px,py-17-stage*5,stage===3?8:5,crop.color);if(p.crop===2&&stage===3){for(let a=0;a<8;a++)circle(px+Math.cos(a*.785)*8,py-32+Math.sin(a*.785)*8,3,'#f4ce54');circle(px,py-32,4,'#795231')}}}}if(p.weed){txt('✿',x+102,y+29,22,'#bad05a')}if(p.aphids){circle(x+105,y+43,5,'#373f32');txt('!',x+108,y+36,14,'#fce9bd')}}
-// Pond, trees, and seasonal details
-box(38,476,188,105,'#78b6b5',45);box(48,485,168,83,'#a4d2c9',40);c.strokeStyle='#e6f5d9';c.lineWidth=2;for(let i=0;i<3;i++){c.beginPath();c.arc(105+i*31,526,12+i*3,3.5,5.8);c.stroke()}txt('POND  •  REFILL',132,603,12,'#47694d','bold','center');for(let i=0;i<5;i++){let x=45+i*54;circle(x,181+(i%2)*14,29,pal[2]);circle(x+15,170+(i%2)*14,25,pal[1])}if(s>=2)for(let i=0;i<35;i++){let x=(i*173)%1200,y=160+(i*79)%440;if(s===2)leaf(x,y,i,'#d79455',.7);else circle(x,y,2,'#fff')}
-// Gardener with can
-let x=w.x,y=w.y;circle(x,y+9,18,'#35553e55');box(x-12,y-33,24,34,'#d87e5e',8);box(x-13,y-9,10,20,'#4d6764',4);box(x+3,y-9,10,20,'#4d6764',4);circle(x,y-39,13,'#eebd90');box(x-17,y-53,34,7,'#b98a54',3);box(x-11,y-64,22,13,'#dbb477',5);box(x+12,y-27,16,14,'#78a8a2',3);c.strokeStyle='#5f8e89';c.lineWidth=3;c.beginPath();c.arc(x+19,y-27,8,3.2,6.2);c.stroke();c.beginPath();c.moveTo(x+27,y-20);c.lineTo(x+35,y-24);c.stroke();if(w.particles>0)for(let i=0;i<5;i++)circle(x+37+i*6,y-20+i*5,2.5,'#d9f8f4');
-// Header and calendar
-box(18,16,1244,132,'#fff9e9',18);txt('SPROUT',39,51,22,'#486b4a','bold');txt('VALLEY',39,76,22,'#486b4a','bold');txt('a little garden story',39,101,12,'#9c8769','normal');box(205,29,475,102,'#f2ecd8',13);txt(SEASONS[s].toUpperCase(),223,54,14,'#a17a53','bold');txt(`DAY ${w.day}  /  28`,223,77,19,'#435f46','bold');txt(w.rain?'☂  Rain':'☀  Clear skies',223,102,13,'#799176');for(let i=0;i<7;i++){let xx=360+i*43;box(xx,48,35,58,i===(w.day-1)%7?'#759b6b':'#fffaf0',8);txt(['M','T','W','T','F','S','S'][i],xx+17,66,11,i===(w.day-1)%7?'#fff':'#a8aa8d','bold','center');txt(String(s*7+i+1),xx+17,91,16,i===(w.day-1)%7?'#fff':'#536c51','bold','center')}txt('COINS',710,53,12,'#a48965','bold');txt(`◉  ${w.coins}`,710,82,25,'#ce9a40','bold');txt(`earned ${w.earned} / 120`,710,105,12,'#8c977b');txt(`LEVEL ${w.level}`,845,53,12,'#a48965','bold');txt(`${w.xp} XP`,845,82,24,'#607f59','bold');box(845,94,115,8,'#e5e4d2',4);box(845,94,115*(w.xp%35)/35,8,'#98b777',4);txt('WATERING CAN',995,53,12,'#a48965','bold');txt(`${w.water} / ${w.capacity}`,995,82,24,'#5f9995','bold');txt(`TOOL  ${w.tool.toUpperCase()}  •  COMPOST ${w.compost}`,995,106,12,'#70856a');
-// Right sidebar
-box(976,165,286,438,'#fff9e9',18);txt('THE GARDEN SHOP',997,195,16,'#577354','bold');txt('click to buy seeds',997,215,12,'#a3947d','normal');for(let i=0;i<5;i++){let yy=226+i*36;circle(1010,yy+10,8,CROPS[i].color);txt(CROPS[i].name,1029,yy+15,14);txt(w.level<CROPS[i].unlock?`LV ${CROPS[i].unlock}`:`${CROPS[i].seed} ◉`,1238,yy+15,13,'#b08a52','bold','right')}box(996,408,118,29,'#e9edd8',7);box(1120,408,122,29,'#e9edd8',7);txt('Compost  6 ◉',1005,428,12);txt('Can +5  25 ◉',1128,428,12);txt('ORDER BOARD',997,467,16,'#577354','bold');for(let i=0;i<3;i++){let o=ORDERS[i],yy=488+i*31;txt(w.orders[i]?'✓':`${o.count}×`,999,yy+12,14,w.orders[i]?'#82a87a':'#bd8b52');txt(CROPS[o.crop].name,1032,yy+12,14);txt(w.orders[i]?'DONE':`+${o.reward} ◉`,1238,yy+12,13,'#bd8b52','bold','right')}
-// Bottom inventory
-box(18,619,1244,86,'#fff9e9',17);txt('SEEDS',39,643,11,'#aa9473','bold');for(let i=0;i<5;i++){let xx=39+i*72;box(xx,652,65,39,i===w.selected?'#dce9cc':'#f4efdf',8);circle(xx+17,671,9,CROPS[i].color);txt(`${i+1}  ${w.seeds[i]}`,xx+32,676,13)}txt('HARVEST BASKET',416,643,11,'#aa9473','bold');for(let i=0;i<5;i++){let xx=417+i*58;circle(xx+10,670,8,CROPS[i].color);txt(`×${w.harvest[i]}`,xx+22,675,13)}txt('WASD move  •  E plant / harvest  •  SPACE water',745,650,13,'#587052');txt('F compost  •  R refill  •  P pause  •  M mute',745,675,13,'#829077');if(w.messageTime>0&&w.screen==='play'){box(320,571,520,33,'#fff9e9e8',10);txt(w.message,580,593,14,'#607a5a','bold','center')}
-if(w.screen!=='play'){box(290,226,610,256,'#fffaf0ed',24);txt(w.screen==='title'?'SPROUT VALLEY':w.screen==='pause'?'A LITTLE PAUSE':'THE GARDEN YEAR',595,282,38,'#486c4c','bold','center');txt(w.screen==='title'?'Grow something lovely, one day at a time.':w.screen==='pause'?'Take a breath. Your garden can wait.':`You earned ${w.earned} coins  •  ${w.earned>=120?'★★★':w.earned>=60?'★★':'★'}`,595,319,18,'#8d9876','normal','center');txt(w.screen==='title'?'Plant, water, harvest and fill orders.':w.screen==='over'?'A new garden is waiting for you.':'',595,352,16,'#687d62','normal','center');box(470,379,250,52,'#789d70',14);txt(w.screen==='title'?'START GARDEN':w.screen==='pause'?'RESUME':'PLAY AGAIN',595,412,16,'#fff9e9','bold','center');txt('Click or press Enter',595,456,13,'#a09279','normal','center')}
+import {BEDS,CROPS,SEASONS,DAY_SECONDS} from './config.js';
+
+const round=(c,x,y,w,h,r=12)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fill();};
+function text(c,s,x,y,size=16,color='#31463a',align='left',weight='600') {
+  c.fillStyle=color;c.font=`${weight} ${size}px Georgia, serif`;c.textAlign=align;c.fillText(s,x,y);
+}
+function panel(c,x,y,w,h,color='#fff9e9') { c.fillStyle='rgba(54,67,48,.18)';round(c,x,y+4,w,h,14);c.fillStyle=color;round(c,x,y,w,h,14); }
+function leaf(c,x,y,angle,color,scale=1) { c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=color;c.beginPath();c.ellipse(0,0,11*scale,5*scale,0,0,Math.PI*2);c.fill();c.restore(); }
+function crop(c,x,y,b) {
+  const type=b.crop, stage=Math.min(3,Math.floor(b.progress));
+  if(type<0)return;
+  if(stage===0){c.fillStyle='#e7c18a';c.beginPath();c.ellipse(x,y+7,5,3,-.3,0,7);c.fill();return;}
+  c.strokeStyle='#507a43';c.lineWidth=3;c.beginPath();c.moveTo(x,y+10);c.lineTo(x,y-12-stage*7);c.stroke();
+  leaf(c,x-9,y-3,-.6,'#5f9b58',.8+stage*.15);leaf(c,x+9,y-11,.6,'#6aaa60',.8+stage*.15);
+  if(stage>=2){leaf(c,x-12,y-20,-.8,'#79ad63');leaf(c,x+12,y-26,.8,'#679b55');}
+  if(stage===3){
+    c.fillStyle=CROPS[type].color;
+    if(type===2){for(let a=0;a<8;a++){const t=a*Math.PI/4;c.beginPath();c.ellipse(x+Math.cos(t)*11,y-38+Math.sin(t)*11,7,4,t,0,7);c.fill();}c.fillStyle='#86562e';c.beginPath();c.arc(x,y-38,6,0,7);c.fill();}
+    else {c.beginPath();c.ellipse(x,y-25,type===4?17:10,type===0?14:10,0,0,7);c.fill();if(type===4){c.strokeStyle='#ad572f';c.beginPath();c.moveTo(x,y-35);c.lineTo(x,y-15);c.stroke();}}
+  }
+}
+function gardener(c,x,y,drops) {
+  c.fillStyle='rgba(49,68,48,.18)';c.beginPath();c.ellipse(x,y+18,24,8,0,0,7);c.fill();
+  c.fillStyle='#475b60';round(c,x-11,y-5,9,24,4);round(c,x+2,y-5,9,24,4);
+  c.fillStyle='#e3a67b';c.beginPath();c.arc(x,y-37,14,0,7);c.fill();
+  c.fillStyle='#d78558';round(c,x-16,y-24,32,27,9);
+  c.fillStyle='#f0ce8b';c.beginPath();c.ellipse(x,y-47,23,6,0,0,7);c.fill();round(c,x-13,y-58,26,13,6);
+  c.fillStyle='#538e91';round(c,x+17,y-12,19,15,4);c.strokeStyle='#538e91';c.lineWidth=4;c.beginPath();c.arc(x+25,y-13,7,Math.PI,0);c.moveTo(x+34,y-4);c.lineTo(x+42,y-10);c.stroke();
+  if(drops>0){c.fillStyle='#79c4d0';for(let i=0;i<4;i++){c.beginPath();c.arc(x+45+i*6,y-5+i*7,3,0,7);c.fill();}}
+}
+export function render(c,w) {
+  const season=SEASONS[Math.min(3,Math.floor((w.day-1)/7))];
+  c.fillStyle=season.grass;c.fillRect(0,0,1280,720);
+  c.fillStyle=season.dark;c.fillRect(0,115,1280,20);
+  for(let i=0;i<26;i++){const x=(i*137)%1280,y=140+(i*79)%510;c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.arc(x,y,3,0,7);c.fill();}
+  c.fillStyle='#e8d6a9';round(c,244,184,708,408,30);
+  c.fillStyle='#d9c297';round(c,260,198,677,380,24);
+  BEDS.forEach((p,i)=>{
+    const b=w.beds[i];c.fillStyle='#ab7951';round(c,p.x-57,p.y-36,114,77,12);c.fillStyle=b.wet?'#6d5948':'#846247';round(c,p.x-51,p.y-30,102,65,8);
+    for(let j=0;j<5;j++){c.fillStyle='rgba(239,204,158,.22)';c.beginPath();c.arc(p.x-36+j*17,p.y+18,2,0,7);c.fill();}
+    crop(c,p.x,p.y,b);
+    if(b.weed){leaf(c,p.x-5,p.y,-.8,'#8eae50');leaf(c,p.x+6,p.y-7,.6,'#709644');}
+    if(b.aphids){c.fillStyle='#263e32';for(let n=0;n<4;n++){c.beginPath();c.arc(p.x-10+n*7,p.y-34+(n%2)*6,3,0,7);c.fill();}}
+  });
+  c.fillStyle='#83b8b1';c.beginPath();c.ellipse(157,552,67,43,0,0,7);c.fill();c.strokeStyle='#cce0c8';c.lineWidth=3;c.beginPath();c.ellipse(154,548,32,13,0,0,7);c.stroke();text(c,'POND · REFILL',157,616,12,'#385b51','center');
+  gardener(c,w.player.x,w.player.y,w.drops);
+  if(Math.floor((w.day-1)/7)>=2){for(let i=0;i<18;i++){c.fillStyle=w.day>21?'#fffaf0':'#d88854';c.beginPath();c.arc((i*167+45)%1000,155+(i*83)%470,w.day>21?3:2,0,7);c.fill();}}
+  panel(c,20,17,1240,96);text(c,'SPROUT',42,51,24,'#355a43');text(c,'VALLEY',42,77,24,'#355a43');
+  text(c,`${season.name.toUpperCase()}  ·  DAY ${w.day} / 28`,240,45,18);text(c,w.rain?'RAINY DAY':'SUNNY DAY',240,72,12,'#788875');
+  for(let i=0;i<7;i++){c.fillStyle=i===(w.day-1)%7?'#709c6c':'#e9edda';round(c,458+i*38,38,30,32,8);text(c,String(i+1),473+i*38,60,14,i===(w.day-1)%7?'#fff':'#7c8b72','center');}
+  text(c,`◈ ${w.coins} coins`,775,48,19,'#b27c36');text(c,`LEVEL ${w.level}  ·  ${w.xp} XP`,775,75,13);
+  text(c,`GOAL  ${w.earned} / 120`,1010,47,16);c.fillStyle='#e7e9d8';round(c,1010,59,190,10,5);c.fillStyle='#d9a44f';round(c,1010,59,190*Math.min(1,w.earned/120),10,5);
+  panel(c,20,135,184,265);text(c,'SEED SATCHEL',38,162,15);CROPS.forEach((crop,i)=>{const y=175+i*42;c.fillStyle=w.selected===i?'#e4efd4':'#f6f1df';round(c,32,y,160,35,8);c.fillStyle=crop.color;c.beginPath();c.arc(50,y+17,8,0,7);c.fill();text(c,`${i+1}  ${crop.name}`,65,y+22,13);text(c,w.level<crop.unlock?`Lv ${crop.unlock}`:`× ${w.seeds[i]}`,181,y+22,12,'#788875','right');});
+  panel(c,20,414,184,79);text(c,'WATERING CAN',38,438,13);text(c,`${w.water} / ${w.capacity} drops`,38,467,18,'#528d91');
+  panel(c,974,135,286,213);text(c,'THE LITTLE SHOP',994,162,16);text(c,'Click to buy one seed',994,181,12,'#83917c');
+  CROPS.forEach((crop,i)=>{const y=202+i*25;text(c,crop.name,995,y,13);text(c,`${crop.cost} coins${w.level<crop.unlock?' · locked':''}`,1238,y,12,'#a47a42','right');});
+  panel(c,974,360,286,155);text(c,'ORDER BOARD',994,388,16);w.orders.forEach((o,i)=>{text(c,`${o.done?'✓':'○'}  ${o.need} ${CROPS[o.crop].name.toLowerCase()}${o.need>1?'s':''}`,995,416+i*29,14,o.done?'#9aa897':'#40584a');text(c,`+${o.need*CROPS[o.crop].price}`,1238,416+i*29,13,'#b27c36','right');});
+  panel(c,974,527,286,102);text(c,'GARDEN SUPPLIES',994,553,14);text(c,`Compost ×${w.compost}  ·  buy 2 for 6`,994,579,13);text(c,'Upgrade can +5  ·  25 coins',994,607,13);
+  panel(c,222,608,730,91);text(c,'HARVEST BASKET',242,634,13);CROPS.forEach((crop,i)=>{c.fillStyle=crop.color;c.beginPath();c.arc(255+i*111,662,9,0,7);c.fill();text(c,`${crop.name}  ${w.harvest[i]}`,272+i*111,667,12);});text(c,`Day ends in ${Math.ceil(DAY_SECONDS-w.clock)}s`,928,684,12,'#879681','right');
+  text(c,w.messageTime>0?w.message:'WASD move  ·  E plant / harvest  ·  SPACE water  ·  F compost  ·  P pause',640,716,12,'#365b4b','center');
+  if(w.screen==='title' || w.screen==='pause' || w.screen==='end') {
+    c.fillStyle='rgba(37,57,43,.48)';c.fillRect(0,113,1280,607);panel(c,385,210,510,278,'#fff9e9');
+    if(w.screen==='title'){text(c,'A LITTLE GARDEN ADVENTURE',640,258,13,'#a17d50','center');text(c,'Sprout Valley',640,315,48,'#426b4e','center');text(c,'Grow a garden, one lovely day at a time.',640,351,17,'#71836e','center');text(c,'PRESS ENTER OR CLICK TO BEGIN',640,418,15,'#b67c48','center');}
+    if(w.screen==='pause'){text(c,'Taking a breather',640,315,36,'#426b4e','center');text(c,'Press P to return to your garden',640,365,17,'#71836e','center');}
+    if(w.screen==='end'){const stars=w.earned>=120?3:w.earned>=60?2:1;text(c,'The garden year is complete',640,290,29,'#426b4e','center');text(c,'★ '.repeat(stars),640,342,34,'#d9a44f','center');text(c,`${w.earned} coins earned  ·  Goal: 120`,640,383,17,'#71836e','center');text(c,'PRESS ENTER TO GROW AGAIN',640,435,14,'#b67c48','center');}
+  }
 }

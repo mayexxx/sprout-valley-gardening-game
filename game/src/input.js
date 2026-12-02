@@ -1,1 +1,16 @@
-export function input(canvas){let keys={},events=[];window.addEventListener('keydown',e=>{if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();let k=e.key.length===1?e.key.toLowerCase():e.key;if(!keys[k])events.push({key:k});keys[k]=true});window.addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),scale=Math.min(r.width/1280,r.height/720),ox=(r.width-1280*scale)/2,oy=(r.height-720*scale)/2;events.push({x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale})});return {keys,take(){let a=events;events=[];return a}}}
+export function attachInput(canvas, act) {
+  const keys=new Set();
+  window.addEventListener('keydown',e=>{
+    const key=e.key.toLowerCase();
+    if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) e.preventDefault();
+    if(!e.repeat) act.key(key);
+    keys.add(key);
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur',()=>keys.clear());
+  canvas.addEventListener('pointerdown',e=>{
+    const r=canvas.getBoundingClientRect();
+    act.click((e.clientX-r.left)*1280/r.width,(e.clientY-r.top)*720/r.height);
+  });
+  return keys;
+}

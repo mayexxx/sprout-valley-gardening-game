@@ -1,2 +1,23 @@
-import {createWorld,action,nextDay,buy} from './world.js';
-export function stage(name,seed){let w=createWorld(seed);w.screen='play';let days=name==='start'?2:name==='play'?3:name==='harvest'?12:15;for(let d=0;d<=days;d++){for(let i=0;i<12;i++){let p=w.plots[i];if(p.weed||p.aphids)action(w,i);if(p.crop>=0&&p.growth>=3&&((i+d)%3===0||name==='harvest'))action(w,i);if(p.crop<0){w.selected=[0,1,3,0][i%4];if(w.seeds[w.selected]===0)buy(w,w.selected);action(w,i)}if(p.crop>=0&&!p.watered){w.water=w.capacity;action(w,i,'water')}}if(d<days)nextDay(w)}w.water=7;w.selected=1;w.x=470;w.y=445;w.near=5;w.particles=1;w.tool='Water';if(name==='start')w.screen='title';return w}
+import {createWorld, interact, nextDay, gainXP} from './world.js';
+
+export function stageShot(name,seed) {
+  const w=createWorld(seed); w.screen='play';
+  const rounds=name==='start'?1:name==='play'?4:name==='harvest'?9:15;
+  for(let day=0;day<rounds;day++) {
+    for(let i=0;i<w.beds.length;i++) {
+      const b=w.beds[i];
+      if(b.weed || b.aphids) interact(w,i);
+      if(b.crop<0) { w.selected=(i+day)%4; if(w.selected===2 && w.level<2) w.selected=0; w.seeds[w.selected]+=1; interact(w,i); }
+      if(b.crop>=0 && b.progress>=3 && (i+day)%3===0) interact(w,i);
+      if(b.crop>=0 && !b.wet) { w.water=w.capacity; interact(w,i,'water'); }
+    }
+    nextDay(w);
+    if(name==='start' && day===0) break;
+  }
+  if(name==='start') { interact(w,0,'fertilize'); interact(w,0,'fertilize'); w.screen='title'; }
+  if(name==='season') { while(w.day<15) nextDay(w); }
+  if(name==='harvest') gainXP(w,20);
+  w.selected=0; w.water=Math.max(4,w.water); w.player.x=590; w.player.y=474; w.drops=name==='play'?1:0;
+  w.messageTime=0;
+  return w;
+}

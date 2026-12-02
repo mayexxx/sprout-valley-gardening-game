@@ -1,11 +1,91 @@
-import {CROPS,ORDERS,DAY_SECONDS,BED} from './config.js';
-import {random} from './random.js';
-export function createWorld(seed=1){return {rng:random(seed),screen:'title',day:1,time:0,rain:false,coins:24,earned:0,xp:0,level:1,seeds:[5,4,2,3,2],harvest:[0,0,0,0,0],selected:0,water:10,capacity:10,compost:3,plots:Array.from({length:12},()=>({crop:-1,growth:0,watered:false,weed:false,aphids:false,pestDays:0})),orders:[false,false,false],x:258,y:480,near:8,tool:'Plant',muted:false,particles:0,message:'A little care goes a long way.',messageTime:4};}
-export function say(w,s){w.message=s;w.messageTime=3}
-export function season(w){return Math.min(3,Math.floor((w.day-1)/7))}
-export function level(w){w.level=1+Math.floor(w.xp/35)}
-export function action(w,i,kind='context'){let p=w.plots[i];if(!p)return 0;w.near=i;if(p.weed){p.weed=false;w.compost++;say(w,'Weed pulled • +1 compost');return 1}if(p.aphids){p.aphids=false;p.pestDays=0;say(w,'Aphids shooed away!');return 1}if(kind==='water'||(kind==='context'&&p.crop>=0&&p.growth<3&&!p.watered)){if(p.crop<0)return 0;if(p.watered){say(w,'Already watered today');return 0}if(w.water<=0){say(w,'Your can is empty — visit the pond or press R');return 0}w.water--;p.watered=true;w.particles=1;w.tool='Water';return 2}if(kind==='fertilize'){if(p.crop<0||p.growth>=3||w.compost<1)return 0;w.compost--;p.growth=Math.min(3,p.growth+1);w.tool='Compost';say(w,'A boost from your compost!');return 1}if(p.crop>=0&&p.growth>=3){let c=CROPS[p.crop];w.harvest[p.crop]++;w.coins+=c.value;w.earned+=c.value;w.xp+=8;level(w);p.crop=-1;p.growth=0;p.watered=false;w.tool='Harvest';say(w,`${c.name} harvested • +${c.value} coins`);return 4}if(p.crop<0){let c=CROPS[w.selected];if(w.level<c.unlock){say(w,`${c.name} unlocks at level ${c.unlock}`);return 0}if(w.seeds[w.selected]<=0){say(w,'Out of seeds — visit the shop');return 0}w.seeds[w.selected]--;p.crop=w.selected;p.growth=0;p.watered=false;w.tool='Plant';return 1}say(w,'Water this crop to help it grow');return 0}
-export function nextDay(w){w.day++;w.time=0;if(w.day>28){w.screen='over';return}let s=season(w);w.rain=w.rng()<.23;for(const p of w.plots){if(p.crop>=0){if(p.watered){let c=CROPS[p.crop],boost=(s===0&&(p.crop===0||p.crop===1))||(s===1&&(p.crop===2||p.crop===3))||(s===2&&(p.crop===0||p.crop===4));p.growth=Math.min(3,p.growth+3/c.days*(boost?1.25:1)*(s===3?.5:1))}if(p.aphids&&++p.pestDays>=2){p.crop=-1;p.growth=0;p.aphids=false;p.pestDays=0}if(p.crop>=0&&p.growth>=3&&w.rng()<.14)p.aphids=true}p.watered=w.rain&&p.crop>=0;if(!p.weed&&w.rng()<.08)p.weed=true}if((w.day-1)%7===0)say(w,`Welcome to ${['Spring','Summer','Autumn','Winter'][s]}!`)}
-export function step(w,dt,keys){if(w.screen!=='play')return;w.time+=dt;w.messageTime=Math.max(0,w.messageTime-dt);w.particles=Math.max(0,w.particles-dt);let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);w.x=Math.max(195,Math.min(950,w.x+dx*150*dt));w.y=Math.max(188,Math.min(590,w.y+dy*150*dt));let best=1e9;for(let i=0;i<12;i++){let x=BED.x+i%4*BED.dx+BED.w/2,y=BED.y+Math.floor(i/4)*BED.dy+BED.h/2;let d=(w.x-x)**2+(w.y-y)**2;if(d<best){best=d;w.near=i}}if(w.x<245&&w.y>500)w.water=w.capacity;if(w.time>=DAY_SECONDS)nextDay(w)}
-export function buy(w,type){if(type<5){let c=CROPS[type];if(w.coins>=c.seed&&w.level>=c.unlock){w.coins-=c.seed;w.seeds[type]++;say(w,`Bought ${c.name} seed`)}else say(w,'Not enough coins or level')}else if(type===5&&w.coins>=6){w.coins-=6;w.compost+=3;say(w,'Bought 3 compost')}else if(type===6&&w.coins>=25){w.coins-=25;w.capacity+=5;w.water=w.capacity;say(w,'Watering can upgraded!')}}
-export function fulfill(w,i){let o=ORDERS[i];if(!w.orders[i]&&w.harvest[o.crop]>=o.count){w.harvest[o.crop]-=o.count;w.orders[i]=true;w.coins+=o.reward;w.earned+=o.reward;w.xp+=15;level(w);say(w,`Order complete • +${o.reward} coins`)}else say(w,'Collect the requested crops first')}
+import {CROPS, BEDS, DAY_SECONDS} from './config.js';
+import {makeRandom} from './random.js';
+
+export function createWorld(seed=1) {
+  return {rng:makeRandom(seed), day:1, clock:0, coins:25, earned:0, xp:0, level:1,
+    seeds:[5,3,0,2,0], harvest:[0,0,0,0,0], compost:3, water:10, capacity:10,
+    selected:0, player:{x:274,y:420}, beds:BEDS.map(()=>({crop:-1, progress:0, wet:false, weed:false, aphids:false})),
+    rain:false, screen:'title', muted:false, message:'A little care goes a long way.', messageTime:4, drops:0,
+    orders:[{crop:0,need:3,done:false},{crop:3,need:2,done:false},{crop:4,need:2,done:false}]};
+}
+export function notice(w,text) { w.message=text; w.messageTime=3; }
+export function gainXP(w,n) { w.xp+=n; w.level=1+Math.floor(w.xp/35); }
+export function plant(w,i) {
+  const b=w.beds[i], c=CROPS[w.selected];
+  if (!b || b.crop!==-1 || b.weed) return false;
+  if (w.level<c.unlock) { notice(w,`Unlock ${c.name} at level ${c.unlock}`); return false; }
+  if (!w.seeds[w.selected]) { notice(w,'Visit the seed shop for more.'); return false; }
+  w.seeds[w.selected]--; b.crop=w.selected; b.progress=0; b.wet=false; notice(w,`${c.name} planted`); return true;
+}
+export function water(w,i) {
+  const b=w.beds[i];
+  if (!b || b.crop<0 || b.wet) return false;
+  if (!w.water) { notice(w,'Can empty! Refill at the pond.'); return false; }
+  w.water--; b.wet=true; w.drops=1; notice(w,'A refreshing drink'); return true;
+}
+export function harvest(w,i) {
+  const b=w.beds[i];
+  if (!b || b.crop<0 || b.progress<3 || b.aphids) return false;
+  const c=CROPS[b.crop]; w.harvest[b.crop]++; w.coins+=c.price; w.earned+=c.price; gainXP(w,10);
+  notice(w,`${c.name} picked · +${c.price} coins`); b.crop=-1; b.progress=0; b.wet=false; return true;
+}
+export function interact(w,i,mode='context') {
+  const b=w.beds[i]; if (!b) return false;
+  if (b.weed) { b.weed=false; w.compost++; notice(w,'Weed cleared · +1 compost'); return true; }
+  if (b.aphids) { b.aphids=false; notice(w,'Aphids shooed away'); return true; }
+  if (mode==='water') return water(w,i);
+  if (mode==='fertilize') {
+    if (b.crop<0 || b.progress>=3 || !w.compost) return false;
+    w.compost--; b.progress=Math.min(3,b.progress+1); notice(w,'Compost gives a boost'); return true;
+  }
+  if (b.crop<0) return plant(w,i);
+  if (b.progress>=3) return harvest(w,i);
+  return mode==='context' ? water(w,i) : false;
+}
+export function nextDay(w) {
+  for (const b of w.beds) {
+    if (b.crop>=0 && b.wet) {
+      const c=CROPS[b.crop], season=Math.floor((w.day-1)/7);
+      const speed=(season===3 ? .5 : 1)*(c.season===season ? 1.25 : 1);
+      b.progress=Math.min(3,b.progress+3/c.days*speed);
+    }
+    if (b.aphids && w.rng()<.3) { b.crop=-1; b.progress=0; b.aphids=false; }
+    b.wet=false;
+  }
+  if (w.day>=28) { w.screen='end'; return; }
+  w.day++; w.clock=0; w.rain=w.rng()<.23;
+  for (const b of w.beds) {
+    if (w.rain && b.crop>=0) b.wet=true;
+    if (b.crop<0 && w.rng()<.065) b.weed=true;
+    if (b.crop>=0 && b.progress>=3 && w.rng()<.12) b.aphids=true;
+  }
+  notice(w,w.rain?'Rain watered the garden today.':`A fresh start · day ${w.day}`);
+}
+export function buy(w,kind) {
+  if (kind==='compost') { if(w.coins>=6){w.coins-=6;w.compost+=2;notice(w,'Bought 2 compost');} else notice(w,'Not enough coins'); return; }
+  if (kind==='can') { if(w.coins>=25){w.coins-=25;w.capacity+=5;w.water=w.capacity;notice(w,'Watering can upgraded');} else notice(w,'Not enough coins'); return; }
+  const c=CROPS[kind]; if(w.level<c.unlock){notice(w,`Unlock at level ${c.unlock}`);return;}
+  if(w.coins>=c.cost){w.coins-=c.cost;w.seeds[kind]++;notice(w,`Bought ${c.name} seeds`);} else notice(w,'Not enough coins');
+}
+export function fulfill(w,i) {
+  const o=w.orders[i]; if(o.done) return;
+  if(w.harvest[o.crop]<o.need){notice(w,'Gather more produce for this order');return;}
+  w.harvest[o.crop]-=o.need; o.done=true; const bonus=o.need*CROPS[o.crop].price;
+  w.coins+=bonus; w.earned+=bonus; gainXP(w,15); notice(w,`Order complete · +${bonus} coins`);
+}
+export function nearest(w) {
+  let best=-1, distance=85;
+  BEDS.forEach((b,i)=>{const d=Math.hypot(w.player.x-b.x,w.player.y-b.y);if(d<distance){distance=d;best=i;}});
+  return best;
+}
+export function step(w,dt,keys) {
+  if(w.screen!=='play') return 0;
+  let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
+  let dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
+  const length=Math.hypot(dx,dy)||1; w.player.x=Math.max(205,Math.min(950,w.player.x+dx/length*180*dt));
+  w.player.y=Math.max(190,Math.min(620,w.player.y+dy/length*180*dt));
+  if(w.player.x<245 && w.player.y>505) w.water=w.capacity;
+  w.clock+=dt; w.messageTime=Math.max(0,w.messageTime-dt); w.drops=Math.max(0,w.drops-dt);
+  if(w.clock>=DAY_SECONDS) nextDay(w);
+  return 0;
+}

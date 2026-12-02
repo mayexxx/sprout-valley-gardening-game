@@ -4,8 +4,8 @@
 
 # Sprout Valley
 
-Tend 12 plots with five crops and four growth stages. Plant, water, fertilize and harvest while managing weeds, aphids and rain across four seven-day seasons. Buy supplies at the shop, fill orders, earn XP and unlock crops. Aim to earn 120 coins by the end of the 28-day year.
+Tend twelve beds through four seven-day seasons. Plant five crops, water and fertilize them, clear weeds and aphids, and harvest for coins and experience. Rain helps, the shop sells supplies, and orders reward a diverse garden. Earn 120 coins by day 28 to reach your goal.
 
-Move with WASD or arrow keys; use E to plant or harvest, Space to water, F to fertilize, R to refill at the pond, and 1–5 to select seeds. Click beds and inventory items to interact, and use the shop and order board by clicking. P pauses; click or press Enter to resume. M mutes.
+Move with WASD or arrows. Select seeds with 1–5; use E to plant or harvest, Space to water, F to fertilize, R to refill by the pond, P to pause, and M to mute. Click beds for context actions, seeds to select, and the shop or order board to trade. Enter starts or restarts the game.
 
-Run `node serve.ts` and open the local address it prints to play. Run `node main.ts` to write the game, screenshots and dossier to `/output`; set `MAKEFUN_OUTPUT_DIR` to choose another output directory.
+Run `node serve.ts` and open the local address it prints. Run `node main.ts` to build the game, screenshots, and dossier in `/output` (or set `MAKEFUN_OUTPUT_DIR`).
